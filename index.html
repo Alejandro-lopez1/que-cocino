@@ -343,7 +343,6 @@
             <p id="submit-hint" class="field__help">
               Agregá al menos 3 ingredientes para continuar.
             </p>
-            <p id="form-status" class="form-status" role="status" hidden></p>
             <p id="form-error" class="field__error" role="alert" hidden></p>
           </div>
         </form>
@@ -351,7 +350,17 @@
 
       <section class="results" aria-labelledby="results-title">
         <header class="results__header">
-          <h2 id="results-title" class="results__title">Tus recetas</h2>
+          <h2 id="results-title" class="results__title" tabindex="-1">
+            Tus recetas
+          </h2>
+          <button
+            id="results-reset"
+            class="button button--secondary results__reset"
+            type="button"
+            hidden
+          >
+            Nueva búsqueda
+          </button>
         </header>
 
         <div
@@ -359,29 +368,7 @@
           class="results__content"
           aria-live="polite"
           aria-busy="false"
-        >
-          <div class="empty-state">
-            <svg
-              class="empty-state__icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M4 12h16a8 8 0 0 1-16 0Z" />
-              <path d="M9 9c0-1 .8-1.4.8-2.4M14 9c0-1 .8-1.4.8-2.4" />
-            </svg>
-            <p class="empty-state__title">Todavía no generaste recetas</p>
-            <p class="muted">
-              Cuando completes los ingredientes, tus tres propuestas aparecen
-              acá.
-            </p>
-          </div>
-        </div>
+        ></div>
       </section>
     </main>
 
@@ -391,6 +378,42 @@
         alérgenos y cocciones antes de prepararlas.
       </p>
     </footer>
+
+    <template id="tpl-empty">
+      <div class="empty-state">
+        <svg
+          class="empty-state__icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+          <path d="M9 9c0-1 .8-1.4.8-2.4M14 9c0-1 .8-1.4.8-2.4" />
+        </svg>
+        <p class="empty-state__title">Todavía no generaste recetas</p>
+        <p class="muted">
+          Cuando completes los ingredientes, tus tres propuestas aparecen acá.
+        </p>
+      </div>
+    </template>
+
+    <template id="tpl-recipe-skeleton">
+      <article class="recipe-card recipe-card--skeleton" aria-hidden="true">
+        <div class="skeleton skeleton--title"></div>
+        <div class="skeleton skeleton--text"></div>
+        <div class="skeleton skeleton--text skeleton--short"></div>
+        <div class="skeleton skeleton--meta"></div>
+        <div class="skeleton skeleton--label"></div>
+        <div class="skeleton skeleton--line"></div>
+        <div class="skeleton skeleton--line"></div>
+        <div class="skeleton skeleton--line skeleton--short"></div>
+      </article>
+    </template>
 
     <noscript>
       <p class="noscript">

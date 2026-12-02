@@ -28,6 +28,7 @@ export function el(tag, props = {}, children = []) {
   }
 
   for (const child of children) {
+    if (child === null || child === undefined || child === false) continue
     node.append(
       child instanceof Node ? child : document.createTextNode(String(child)),
     )

@@ -20,4 +20,5 @@ export const INITIAL_STATE = {
   customRestriction: '',
   isLoading: false,
   recipes: null,
+  error: '',
 }

@@ -6,13 +6,13 @@ import { buildRequestPayload } from './payload.js'
 import { createStore } from './state.js'
 import { createIngredientManager } from './ui/ingredients.js'
 import { createPreferences } from './ui/preferences.js'
+import { createResults } from './ui/results.js'
 
 const store = createStore(INITIAL_STATE)
 
 const form = requireElement('#recipe-form')
 const submitButton = requireElement('#submit-button')
 const submitHint = requireElement('#submit-hint')
-const formStatus = requireElement('#form-status')
 const formError = requireElement('#form-error')
 
 createIngredientManager({
@@ -31,6 +31,16 @@ createPreferences({
   servingsDecrease: requireElement('#servings-decrease'),
   servingsIncrease: requireElement('#servings-increase'),
   customInput: requireElement('#restriction-custom'),
+})
+
+createResults({
+  store,
+  container: requireElement('#results-content'),
+  title: requireElement('#results-title'),
+  resetButton: requireElement('#results-reset'),
+  emptyTemplate: requireElement('#tpl-empty'),
+  skeletonTemplate: requireElement('#tpl-recipe-skeleton'),
+  onRetry: () => submitRecipes(),
 })
 
 function getSubmitHint(state) {
@@ -53,9 +63,7 @@ function getSubmitHint(state) {
   return `Faltan ${missing} ${plural} para generar recetas.`
 }
 
-function clearMessages() {
-  formStatus.textContent = ''
-  formStatus.hidden = true
+function clearFormError() {
   formError.textContent = ''
   formError.hidden = true
 }
@@ -75,7 +83,7 @@ store.subscribe((state) => {
 async function submitRecipes() {
   if (store.getState().isLoading) return
 
-  clearMessages()
+  clearFormError()
 
   const { payload, errors } = buildRequestPayload(store.getState())
   if (errors.length > 0) {
@@ -83,23 +91,20 @@ async function submitRecipes() {
     return
   }
 
-  store.setState({ isLoading: true })
+  store.setState({ isLoading: true, error: '', recipes: null })
 
   try {
     const data = await generateRecipes(payload)
-
-    store.setState({ recipes: data.recipes })
-    formStatus.textContent = `Se generaron ${data.recipes.length} recetas correctamente.`
-    formStatus.hidden = false
+    store.setState({ recipes: data.recipes, isLoading: false })
   } catch (error) {
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : 'Ocurrió un error inesperado. Intentá de nuevo.'
-
-    showFormError(message)
-  } finally {
-    store.setState({ isLoading: false })
+    store.setState({
+      error:
+        error instanceof ApiError
+          ? error.message
+          : 'Ocurrió un error inesperado. Intentá de nuevo.',
+      recipes: null,
+      isLoading: false,
+    })
   }
 }
 
