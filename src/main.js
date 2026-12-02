@@ -2,13 +2,39 @@ import './style.css'
 import { ApiError, generateRecipes } from './api.js'
 import { INITIAL_STATE, LIMITS } from './constants.js'
 import { requireElement } from './dom.js'
+import { createHistory, createHistoryEntry } from './history.js'
 import { buildRequestPayload } from './payload.js'
 import { createStore } from './state.js'
+import { createHistoryPanel } from './ui/history.js'
 import { createIngredientManager } from './ui/ingredients.js'
 import { createPreferences } from './ui/preferences.js'
 import { createResults } from './ui/results.js'
 
-const store = createStore(INITIAL_STATE)
+function getHistoryNotice(result) {
+  if (result.ok) return ''
+
+  switch (result.reason) {
+    case 'corrupt':
+      return 'El historial guardado estaba dañado y se ignoró.'
+    case 'write':
+      return 'No se pudo guardar esta consulta en el historial. Las recetas generadas siguen disponibles.'
+    case 'unavailable':
+      return 'El historial no está disponible en este navegador.'
+    case 'invalid':
+      return 'No se pudo guardar esta consulta en el historial.'
+    default:
+      return 'No se pudo leer el historial guardado.'
+  }
+}
+
+const historyStore = createHistory()
+const initialHistory = historyStore.load()
+
+const store = createStore({
+  ...INITIAL_STATE,
+  history: initialHistory.entries,
+  historyError: getHistoryNotice(initialHistory),
+})
 
 const form = requireElement('#recipe-form')
 const submitButton = requireElement('#submit-button')
@@ -41,6 +67,21 @@ createResults({
   emptyTemplate: requireElement('#tpl-empty'),
   skeletonTemplate: requireElement('#tpl-recipe-skeleton'),
   onRetry: () => submitRecipes(),
+  onReset: () =>
+    store.setState({
+      recipes: null,
+      error: '',
+      isLoading: false,
+      activeHistoryId: null,
+    }),
+})
+
+createHistoryPanel({
+  store,
+  list: requireElement('#history-list'),
+  empty: requireElement('#history-empty'),
+  notice: requireElement('#history-notice'),
+  resultsTitle: requireElement('#results-title'),
 })
 
 function getSubmitHint(state) {
@@ -91,11 +132,38 @@ async function submitRecipes() {
     return
   }
 
-  store.setState({ isLoading: true, error: '', recipes: null })
+  store.setState({
+    isLoading: true,
+    error: '',
+    recipes: null,
+    activeHistoryId: null,
+  })
 
   try {
     const data = await generateRecipes(payload)
+
+    // Las recetas se muestran aunque falle el historial.
     store.setState({ recipes: data.recipes, isLoading: false })
+
+    try {
+      const entry = createHistoryEntry({
+        ingredients: payload.ingredients,
+        preferences: payload.preferences,
+        recipes: data.recipes,
+      })
+      const saved = historyStore.save(entry)
+
+      store.setState({
+        activeHistoryId: entry.id,
+        history: saved.entries,
+        historyError: getHistoryNotice(saved),
+      })
+    } catch {
+      store.setState({
+        historyError:
+          'No se pudo guardar esta consulta en el historial. Las recetas generadas siguen disponibles.',
+      })
+    }
   } catch (error) {
     store.setState({
       error:

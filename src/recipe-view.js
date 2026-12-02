@@ -32,3 +32,29 @@ export function getRecipeMeta(recipe) {
     { label: 'Porciones', value: formatServings(recipe.servings) },
   ]
 }
+
+const historyDateFormatter = new Intl.DateTimeFormat('es-AR', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+
+export function formatHistoryDate(isoDate) {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return ''
+
+  return historyDateFormatter.format(date)
+}
+
+export function getHistoryPreferencesText(preferences) {
+  const parts = [
+    `${preferences.timeMinutes} min`,
+    formatServings(preferences.servings),
+    preferences.difficulty,
+  ]
+
+  if (preferences.restrictions.length > 0) {
+    parts.push(preferences.restrictions.join(', '))
+  }
+
+  return parts.join(' · ')
+}

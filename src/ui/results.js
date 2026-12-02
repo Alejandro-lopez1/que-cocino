@@ -15,6 +15,7 @@ export function createResults({
   emptyTemplate,
   skeletonTemplate,
   onRetry,
+  onReset,
 }) {
   let previousStatus = null
 
@@ -106,6 +107,11 @@ export function createResults({
   }
 
   resetButton.addEventListener('click', () => {
+    if (typeof onReset === 'function') {
+      onReset()
+      return
+    }
+
     store.setState({ recipes: null, error: '', isLoading: false })
   })
 

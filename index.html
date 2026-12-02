@@ -370,6 +370,25 @@
           aria-busy="false"
         ></div>
       </section>
+
+      <section class="history" aria-labelledby="history-title">
+        <header class="history__header">
+          <h2 id="history-title" class="history__title">
+            Historial de recetas
+          </h2>
+          <p class="muted">
+            Se guardan en este navegador las últimas 30 consultas.
+          </p>
+        </header>
+
+        <p id="history-notice" class="history__notice" role="status" hidden></p>
+
+        <p id="history-empty" class="history__empty muted">
+          Todavía no hay consultas guardadas.
+        </p>
+
+        <ul id="history-list" class="history__list"></ul>
+      </section>
     </main>
 
     <footer class="site-footer">

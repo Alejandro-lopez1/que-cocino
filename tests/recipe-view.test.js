@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  formatHistoryDate,
   formatServings,
+  getHistoryPreferencesText,
   getRecipeMeta,
   getResultsStatus,
   groupIngredients,
@@ -97,5 +99,44 @@ describe('getRecipeMeta', () => {
       { label: 'Dificultad', value: 'Media' },
       { label: 'Porciones', value: '4 porciones' },
     ])
+  })
+})
+
+describe('formatHistoryDate', () => {
+  it('formatea una fecha ISO válida', () => {
+    const formatted = formatHistoryDate('2026-01-02T15:30:00.000Z')
+
+    assert.equal(typeof formatted, 'string')
+    assert.match(formatted, /2026/)
+  })
+
+  it('devuelve texto vacío para fechas inválidas', () => {
+    assert.equal(formatHistoryDate('no-es-fecha'), '')
+  })
+})
+
+describe('getHistoryPreferencesText', () => {
+  it('resume tiempo, porciones, dificultad y restricciones', () => {
+    assert.equal(
+      getHistoryPreferencesText({
+        timeMinutes: 45,
+        servings: 4,
+        difficulty: 'Media',
+        restrictions: ['Sin gluten', 'Sin lactosa'],
+      }),
+      '45 min · 4 porciones · Media · Sin gluten, Sin lactosa',
+    )
+  })
+
+  it('omite las restricciones si no hay', () => {
+    assert.equal(
+      getHistoryPreferencesText({
+        timeMinutes: 15,
+        servings: 1,
+        difficulty: 'Fácil',
+        restrictions: [],
+      }),
+      '15 min · 1 porción · Fácil',
+    )
   })
 })

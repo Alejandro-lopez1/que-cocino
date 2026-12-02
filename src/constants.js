@@ -21,4 +21,7 @@ export const INITIAL_STATE = {
   isLoading: false,
   recipes: null,
   error: '',
+  history: [],
+  activeHistoryId: null,
+  historyError: '',
 }

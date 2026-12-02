@@ -1,123 +1,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import {
+  FakeElement,
+  findAll,
+  getFocusedElement,
+  hasClass,
+  installFakeDom,
+  makeTemplate,
+  resetFocus,
+} from './helpers/fake-dom.js'
 
-// Fake DOM mínimo: permite verificar la construcción de nodos de la vista sin
-// instalar dependencias. No emula CSS ni eventos reales del navegador.
-class FakeNode {
-  constructor() {
-    this.childNodes = []
-  }
-
-  append(...children) {
-    for (const child of children) {
-      if (child instanceof FakeFragment) {
-        this.append(...[...child.childNodes])
-      } else {
-        this.childNodes.push(child)
-      }
-    }
-  }
-
-  replaceChildren(...children) {
-    this.childNodes = []
-    this.append(...children)
-  }
-
-  get textContent() {
-    return this.childNodes.map((child) => child.textContent).join('')
-  }
-
-  set textContent(value) {
-    this.childNodes = []
-    if (String(value).length > 0) {
-      this.append(new FakeText(String(value)))
-    }
-  }
-}
-
-class FakeText extends FakeNode {
-  constructor(data) {
-    super()
-    this.data = String(data)
-  }
-
-  get textContent() {
-    return this.data
-  }
-
-  set textContent(value) {
-    this.data = String(value)
-  }
-
-  cloneNode() {
-    return new FakeText(this.data)
-  }
-}
-
-class FakeElement extends FakeNode {
-  constructor(tagName) {
-    super()
-    this.tagName = tagName.toUpperCase()
-    this.className = ''
-    this.attributes = {}
-    this.dataset = {}
-    this.listeners = {}
-    this.hidden = false
-  }
-
-  setAttribute(name, value) {
-    this.attributes[name] = String(value)
-  }
-
-  getAttribute(name) {
-    return this.attributes[name] ?? null
-  }
-
-  addEventListener(type, handler) {
-    this.listeners[type] ??= []
-    this.listeners[type].push(handler)
-  }
-
-  dispatch(type) {
-    for (const handler of this.listeners[type] ?? []) {
-      handler({ type })
-    }
-  }
-
-  focus() {
-    focusedElement = this
-  }
-
-  cloneNode(deep = false) {
-    const clone = new FakeElement(this.tagName)
-    clone.className = this.className
-    clone.attributes = { ...this.attributes }
-    clone.dataset = { ...this.dataset }
-    clone.hidden = this.hidden
-    if (deep) {
-      clone.append(...this.childNodes.map((child) => child.cloneNode(true)))
-    }
-    return clone
-  }
-}
-
-class FakeFragment extends FakeNode {
-  cloneNode(deep = false) {
-    const clone = new FakeFragment()
-    if (deep) {
-      clone.append(...this.childNodes.map((child) => child.cloneNode(true)))
-    }
-    return clone
-  }
-}
-
-let focusedElement = null
-
-globalThis.Node = FakeNode
-globalThis.document = {
-  createElement: (tagName) => new FakeElement(tagName),
-  createTextNode: (data) => new FakeText(data),
-}
+installFakeDom()
 
 const { createStore } = await import('../src/state.js')
 const { createResults } = await import('../src/ui/results.js')
@@ -139,36 +32,8 @@ function makeRecipe(index) {
   }
 }
 
-function walk(node, visit) {
-  visit(node)
-  for (const child of node.childNodes ?? []) {
-    walk(child, visit)
-  }
-}
-
-function findAll(root, predicate) {
-  const found = []
-  walk(root, (node) => {
-    if (predicate(node)) found.push(node)
-  })
-  return found
-}
-
-function hasClass(node, name) {
-  return (
-    typeof node.className === 'string' &&
-    node.className.split(/\s+/).includes(name)
-  )
-}
-
-function makeTemplate(node) {
-  const content = new FakeFragment()
-  content.append(node)
-  return { content }
-}
-
 function setup() {
-  focusedElement = null
+  resetFocus()
 
   const store = createStore({
     ...INITIAL_STATE,
@@ -220,7 +85,7 @@ describe('createResults: estados de la vista', () => {
     assert.equal(hasClass(container.childNodes[0], 'empty-state'), true)
     assert.equal(resetButton.hidden, true)
     assert.equal(container.attributes['aria-busy'], 'false')
-    assert.equal(focusedElement, null)
+    assert.equal(getFocusedElement(), null)
   })
 
   it('renderiza tres skeletons y aria-busy durante la carga', () => {
@@ -262,7 +127,7 @@ describe('createResults: estados de la vista', () => {
       (node) => node.tagName === 'BUTTON',
     )[0]
     assert.equal(retry.textContent, 'Reintentar')
-    assert.equal(focusedElement, retry)
+    assert.equal(getFocusedElement(), retry)
     assert.equal(resetButton.hidden, false)
 
     retry.dispatch('click')
@@ -275,7 +140,7 @@ describe('createResults: estados de la vista', () => {
 
     store.setState({ recipes })
 
-    assert.equal(focusedElement, title)
+    assert.equal(getFocusedElement(), title)
     assert.equal(resetButton.hidden, false)
 
     const cards = findAll(
@@ -336,6 +201,6 @@ describe('createResults: estados de la vista', () => {
     assert.deepEqual(state.ingredients, ['pollo', 'arroz', 'tomate'])
     assert.equal(state.timeMinutes, 45)
     assert.equal(hasClass(container.childNodes[0], 'empty-state'), true)
-    assert.equal(focusedElement, title)
+    assert.equal(getFocusedElement(), title)
   })
 })
