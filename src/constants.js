@@ -18,4 +18,6 @@ export const INITIAL_STATE = {
   difficulty: 'Fácil',
   restrictions: [],
   customRestriction: '',
+  isLoading: false,
+  recipes: null,
 }

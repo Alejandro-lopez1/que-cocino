@@ -337,6 +337,14 @@ a:hover {
   font-size: 0.9rem;
 }
 
+.form-status {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
 input[type='text'],
 input[type='number'] {
   width: 100%;
