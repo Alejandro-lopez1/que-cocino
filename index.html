@@ -1,13 +1,402 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>que-cocino</title>
+    <meta
+      name="description"
+      content="Generá tres recetas con los ingredientes que ya tenés en casa."
+    />
+    <meta
+      name="theme-color"
+      content="#faf5ef"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#171310"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>¿Qué cocino? — Recetas con lo que tenés</title>
   </head>
   <body>
-    <div id="app"></div>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="brand" href="/" aria-label="¿Qué cocino? Inicio">
+          <svg
+            class="brand__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M4 9h16" />
+            <path d="M5 9v6a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5V9" />
+            <path d="M9 6c0-1 1-1.5 1-2.5" />
+            <path d="M14 6c0-1 1-1.5 1-2.5" />
+          </svg>
+          <span class="brand__name">¿Qué cocino?</span>
+        </a>
+        <p class="site-header__tagline">Recetas con lo que ya tenés.</p>
+      </div>
+    </header>
+
+    <main id="main" class="app">
+      <section class="panel" aria-labelledby="form-title">
+        <header class="panel__header">
+          <h1 id="form-title" class="panel__title">
+            ¿Qué tenés en la heladera?
+          </h1>
+          <p class="panel__subtitle muted">
+            Agregá entre 3 y 10 ingredientes y te proponemos tres recetas.
+          </p>
+        </header>
+
+        <form id="recipe-form" class="recipe-form" novalidate>
+          <fieldset class="field">
+            <legend class="field__label">Ingredientes</legend>
+
+            <div class="ingredient-entry">
+              <label class="visually-hidden" for="ingredient-input">
+                Agregar ingrediente
+              </label>
+              <input
+                id="ingredient-input"
+                type="text"
+                placeholder="Ej.: pollo, arroz, tomate"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                aria-describedby="ingredient-help ingredient-error"
+              />
+              <button
+                id="ingredient-add"
+                class="button button--secondary"
+                type="button"
+              >
+                <svg
+                  class="button__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Agregar
+              </button>
+            </div>
+
+            <ul
+              id="ingredient-chips"
+              class="chips"
+              aria-label="Ingredientes agregados"
+            ></ul>
+
+            <div class="field__meta">
+              <p id="ingredient-help" class="field__help">
+                Separá con comas o Enter. Hasta 60 caracteres por ingrediente.
+              </p>
+              <p id="ingredient-count" class="count" aria-live="polite">
+                0/10
+              </p>
+            </div>
+
+            <p id="ingredient-error" class="field__error" role="alert" hidden></p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field__label">Preferencias</legend>
+
+            <div class="preference">
+              <span class="preference__label" id="time-label">
+                Tiempo máximo
+              </span>
+              <div
+                class="segmented"
+                role="group"
+                aria-labelledby="time-label"
+              >
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="time-15"
+                  name="timeMinutes"
+                  value="15"
+                />
+                <label for="time-15">15 min</label>
+
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="time-30"
+                  name="timeMinutes"
+                  value="30"
+                  checked
+                />
+                <label for="time-30">30 min</label>
+
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="time-45"
+                  name="timeMinutes"
+                  value="45"
+                />
+                <label for="time-45">45 min</label>
+
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="time-60"
+                  name="timeMinutes"
+                  value="60"
+                />
+                <label for="time-60">60 min</label>
+              </div>
+            </div>
+
+            <div class="preference">
+              <label class="preference__label" for="servings">Porciones</label>
+              <div class="stepper">
+                <button
+                  id="servings-decrease"
+                  type="button"
+                  aria-label="Restar una porción"
+                >
+                  −
+                </button>
+                <input
+                  id="servings"
+                  name="servings"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="8"
+                  step="1"
+                  value="2"
+                />
+                <button
+                  id="servings-increase"
+                  type="button"
+                  aria-label="Sumar una porción"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div class="preference">
+              <span class="preference__label" id="difficulty-label">
+                Dificultad
+              </span>
+              <div
+                class="segmented"
+                role="group"
+                aria-labelledby="difficulty-label"
+              >
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="difficulty-facil"
+                  name="difficulty"
+                  value="Fácil"
+                  checked
+                />
+                <label for="difficulty-facil">Fácil</label>
+
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="difficulty-media"
+                  name="difficulty"
+                  value="Media"
+                />
+                <label for="difficulty-media">Media</label>
+
+                <input
+                  class="visually-hidden"
+                  type="radio"
+                  id="difficulty-dificil"
+                  name="difficulty"
+                  value="Difícil"
+                />
+                <label for="difficulty-dificil">Difícil</label>
+              </div>
+            </div>
+
+            <div class="preference">
+              <span class="preference__label" id="restrictions-label">
+                Restricciones alimentarias
+              </span>
+              <div
+                class="chips chips--selectable"
+                role="group"
+                aria-labelledby="restrictions-label"
+              >
+                <input
+                  class="visually-hidden"
+                  type="checkbox"
+                  id="restriction-vegetariano"
+                  name="restrictions"
+                  value="Vegetariano"
+                />
+                <label class="chip chip--option" for="restriction-vegetariano">
+                  Vegetariano
+                </label>
+
+                <input
+                  class="visually-hidden"
+                  type="checkbox"
+                  id="restriction-vegano"
+                  name="restrictions"
+                  value="Vegano"
+                />
+                <label class="chip chip--option" for="restriction-vegano">
+                  Vegano
+                </label>
+
+                <input
+                  class="visually-hidden"
+                  type="checkbox"
+                  id="restriction-sin-gluten"
+                  name="restrictions"
+                  value="Sin gluten"
+                />
+                <label class="chip chip--option" for="restriction-sin-gluten">
+                  Sin gluten
+                </label>
+
+                <input
+                  class="visually-hidden"
+                  type="checkbox"
+                  id="restriction-sin-lactosa"
+                  name="restrictions"
+                  value="Sin lactosa"
+                />
+                <label class="chip chip--option" for="restriction-sin-lactosa">
+                  Sin lactosa
+                </label>
+
+                <input
+                  class="visually-hidden"
+                  type="checkbox"
+                  id="restriction-sin-frutos-secos"
+                  name="restrictions"
+                  value="Sin frutos secos"
+                />
+                <label
+                  class="chip chip--option"
+                  for="restriction-sin-frutos-secos"
+                >
+                  Sin frutos secos
+                </label>
+              </div>
+
+              <label class="field__sublabel" for="restriction-custom">
+                Otra restricción (opcional)
+              </label>
+              <input
+                id="restriction-custom"
+                type="text"
+                maxlength="60"
+                placeholder="Ej.: sin picante"
+                autocomplete="off"
+              />
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button
+              id="submit-button"
+              class="button button--primary"
+              type="submit"
+              aria-describedby="submit-hint"
+              disabled
+            >
+              <svg
+                class="button__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+                <path d="m12 8 1.6 2.4L16 12l-2.4 1.6L12 16l-1.6-2.4L8 12l2.4-1.6Z" />
+              </svg>
+              Generar recetas
+            </button>
+            <p id="submit-hint" class="field__help">
+              Agregá al menos 3 ingredientes para continuar.
+            </p>
+            <p id="form-error" class="field__error" role="alert" hidden></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="results" aria-labelledby="results-title">
+        <header class="results__header">
+          <h2 id="results-title" class="results__title">Tus recetas</h2>
+        </header>
+
+        <div
+          id="results-content"
+          class="results__content"
+          aria-live="polite"
+          aria-busy="false"
+        >
+          <div class="empty-state">
+            <svg
+              class="empty-state__icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+              <path d="M9 9c0-1 .8-1.4.8-2.4M14 9c0-1 .8-1.4.8-2.4" />
+            </svg>
+            <p class="empty-state__title">Todavía no generaste recetas</p>
+            <p class="muted">
+              Cuando completes los ingredientes, tus tres propuestas aparecen
+              acá.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Las recetas son sugerencias generadas por IA. Revisá ingredientes,
+        alérgenos y cocciones antes de prepararlas.
+      </p>
+    </footer>
+
+    <noscript>
+      <p class="noscript">
+        Esta aplicación necesita JavaScript para generar recetas.
+      </p>
+    </noscript>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
