@@ -73,6 +73,20 @@ function jsonResponse(data: unknown, status = 200) {
   });
 }
 
+function getGroqErrorCode(errorBody: string): string | undefined {
+  try {
+    const parsed = JSON.parse(errorBody);
+    const code = parsed?.error?.code ?? parsed?.code;
+    return typeof code === "string" ? code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -160,71 +174,113 @@ Instrucciones:
 - Devolvé exclusivamente el JSON solicitado.
 `;
 
-    const groqResponse = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          {
-            role: "user",
-            content: prompt,
-          },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: {
-            name: "recipes_response",
-            strict: true,
-            schema: recipeSchema,
-          },
+    const MAX_GROQ_ATTEMPTS = 3;
+    const RETRY_DELAY_MS = 300;
+
+    for (let attempt = 1; attempt <= MAX_GROQ_ATTEMPTS; attempt += 1) {
+      const groqResponse = await fetch(GROQ_API_URL, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
         },
-        temperature: 0.6,
-        max_completion_tokens: 3000,
-      }),
-    });
+        body: JSON.stringify({
+          model: MODEL,
+          messages: [
+            {
+              role: "user",
+              content: prompt,
+            },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "recipes_response",
+              strict: true,
+              schema: recipeSchema,
+            },
+          },
+          temperature: 0.6,
+          max_completion_tokens: 3000,
+        }),
+      });
 
-    if (!groqResponse.ok) {
-      const errorBody = await groqResponse.text();
+      if (!groqResponse.ok) {
+        const errorBody = await groqResponse.text();
+        const errorCode = getGroqErrorCode(errorBody);
 
-      console.error("Error de Groq:", groqResponse.status, errorBody);
+        if (
+          groqResponse.status === 400 &&
+          errorCode === "json_validate_failed" &&
+          attempt < MAX_GROQ_ATTEMPTS
+        ) {
+          const delayMs = RETRY_DELAY_MS * attempt;
+          console.warn(
+            "Groq json_validate_failed. Reintentando solicitud.",
+            {
+              attempt,
+              maxAttempts: MAX_GROQ_ATTEMPTS,
+              nextAttempt: attempt + 1,
+              delayMs,
+            },
+          );
+          await wait(delayMs);
+          continue;
+        }
 
-      if (groqResponse.status === 429) {
+        console.error("Error de Groq:", {
+          attempt,
+          status: groqResponse.status,
+          code: errorCode,
+        });
+
+        if (groqResponse.status === 429) {
+          return jsonResponse({
+            error: "Se alcanzó el límite de solicitudes. Intentá más tarde.",
+          }, 429);
+        }
+
         return jsonResponse({
-          error: "Se alcanzó el límite de solicitudes. Intentá más tarde.",
-        }, 429);
+          error: "No pudimos generar las recetas.",
+        }, 502);
+      }
+
+      const groqData = await groqResponse.json();
+      const content = groqData.choices?.[0]?.message?.content;
+
+      if (!content) {
+        console.error("Respuesta de Groq sin contenido.", { attempt });
+        return jsonResponse({
+          error: "La IA no devolvió recetas.",
+        }, 502);
+      }
+
+      const result = JSON.parse(content);
+
+      if (!Array.isArray(result.recipes) || result.recipes.length !== 3) {
+        console.error("Respuesta de Groq con cantidad de recetas inválida.", {
+          attempt,
+        });
+        return jsonResponse({
+          error: "La respuesta no contiene tres recetas.",
+        }, 502);
+      }
+
+      if (attempt > 1) {
+        console.info("Solicitud a Groq exitosa tras reintentos.", { attempt });
       }
 
       return jsonResponse({
-        error: "No pudimos generar las recetas.",
-      }, 502);
+        success: true,
+        model: MODEL,
+        recipes: result.recipes,
+      });
     }
 
-    const groqData = await groqResponse.json();
-    const content = groqData.choices?.[0]?.message?.content;
-
-    if (!content) {
-      return jsonResponse({
-        error: "La IA no devolvió recetas.",
-      }, 502);
-    }
-
-    const result = JSON.parse(content);
-
-    if (!Array.isArray(result.recipes) || result.recipes.length !== 3) {
-      return jsonResponse({
-        error: "La respuesta no contiene tres recetas.",
-      }, 502);
-    }
-
+    console.error("No se pudo generar recetas tras reintentos.");
     return jsonResponse({
-      success: true,
-      model: MODEL,
-      recipes: result.recipes,
-    });
+      error: "No pudimos generar las recetas.",
+    }, 502);
   } catch (error) {
     console.error("Error interno:", error);
 
